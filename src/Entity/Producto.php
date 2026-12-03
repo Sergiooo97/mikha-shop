@@ -34,15 +34,39 @@ class Producto
     public const FOLIO_CIFRAS = 5;
 
     /**
+     * Modo prueba: «TEST-00001». Un producto de prueba no se vende en ningún
+     * canal y se borra de verdad (con su folio) desde panel → Folios.
+     */
+    public const PREFIJO_PRUEBA = 'TEST-';
+
+    /**
      * Los folios de contenedor («C-001») son de otra familia: un SKU no puede
      * tener esa forma, para que el escáner nunca confunda una caja con un
      * producto.
      */
     public const PATRON_CONTENEDOR = '~^C-?\d{1,4}$~';
+    public const CONTENEDOR_PREFIJO = 'C-';
+    public const CONTENEDOR_CIFRAS = 3;
 
-    public static function folio(int $numero): string
+    public static function folio(int $numero, bool $prueba = false): string
     {
-        return self::FOLIO_PREFIJO.str_pad((string) $numero, self::FOLIO_CIFRAS, '0', \STR_PAD_LEFT);
+        return ($prueba ? self::PREFIJO_PRUEBA : self::FOLIO_PREFIJO).str_pad((string) $numero, self::FOLIO_CIFRAS, '0', \STR_PAD_LEFT);
+    }
+
+    /** 7 → «C-007». */
+    public static function contenedor(int $numero): string
+    {
+        return self::CONTENEDOR_PREFIJO.str_pad((string) $numero, self::CONTENEDOR_CIFRAS, '0', \STR_PAD_LEFT);
+    }
+
+    public static function esFolioDePrueba(string $sku): bool
+    {
+        return str_starts_with(mb_strtoupper($sku), self::PREFIJO_PRUEBA);
+    }
+
+    public function esPrueba(): bool
+    {
+        return self::esFolioDePrueba($this->sku);
     }
 
     #[ORM\Id]
@@ -339,9 +363,11 @@ class Producto
     }
 
     /**
-     * Mayúsculas y la caja con dos cifras: «c1», «C 1» y «C-1» quedan como
-     * «C-01», para que se ordenen bien y no se dupliquen. Otro texto
-     * («C-04 Y C-05», «A1-C03») sólo pasa a mayúsculas. Vacío = null.
+     * Mayúsculas, y el contenedor con su folio de tres cifras: «c1», «C 01» y
+     * «C-1» quedan como «C-001» (lo mismo que su etiqueta), para que se
+     * ordenen bien y no se dupliquen. Otras letras («A 3») llevan dos cifras
+     * («A-03»); otro texto («C-04 Y C-05», «A1-C03») sólo pasa a mayúsculas.
+     * Vacío = null.
      */
     public static function normalizarUbicacion(string $texto): ?string
     {
@@ -349,8 +375,8 @@ class Producto
         if ('' === $texto) {
             return null;
         }
-        if (1 === preg_match('~^([A-Z]{1,3}) ?-? ?(\d{1,3})$~', $texto, $m)) {
-            return \sprintf('%s-%02d', $m[1], (int) $m[2]);
+        if (1 === preg_match('~^([A-Z]{1,3}) ?-? ?(\d{1,4})$~', $texto, $m)) {
+            return 'C' === $m[1] ? self::contenedor((int) $m[2]) : \sprintf('%s-%02d', $m[1], (int) $m[2]);
         }
 
         return $texto;
@@ -408,6 +434,7 @@ class Producto
             'activo' => $this->activo,
             'enLinea' => $this->enLinea,
             'ubicacion' => $this->ubicacion,
+            'prueba' => $this->esPrueba(),
             'actualizadoEn' => $this->actualizadoEn->format(\DATE_ATOM),
         ];
     }

@@ -59,12 +59,12 @@ y se imprimen en hoja carta con líneas de corte.
 **Folios en blanco y Registrar con cámara:** la otra forma de etiquetar es al
 revés: primero la etiqueta, luego el producto.
 
-1. Panel → Productos → **Folios en blanco**: aparta N folios seguidos
-   (32 por hoja en mediana, 50 en chica) y los imprime sólo con QR y folio,
-   con un espacio opcional para escribir el precio. Quedan guardados en
-   `tienda_folio_lote`: el folio automático salta los apartados, así que nunca
-   repite uno que ya está pegado en una pieza. Cada hoja muestra cuántos de
-   sus folios ya se registraron y se puede reimprimir.
+1. Panel → **Folios** → **Imprimir folios en blanco**: aparta N folios
+   seguidos (32 por hoja en mediana, 50 en chica) y los imprime sólo con QR y
+   folio, con un espacio opcional para escribir el precio. La hoja queda en
+   `tienda_folio_lote` y cada folio en `tienda_folio`, así que el folio
+   automático nunca repite uno que ya está pegado en una pieza. Cada hoja
+   muestra cuántos de sus folios ya se registraron y se puede reimprimir.
 2. Se pegan las etiquetas a los productos.
 3. **Registrar con cámara** (`/registro`, en el menú del panel y como acceso
    directo de la app): se escanea el folio, con la misma cámara se toman las
@@ -77,14 +77,43 @@ revés: primero la etiqueta, luego el producto.
      lo que se registre después queda en él (se recuerda en el teléfono).
    - Un folio que ya tiene producto avisa cuál es, sin tocarlo.
 
-   - **Asistente con IA (opcional):** si el servidor tiene `KIMI_API_KEY`, al
-     pasar a los datos se mandan hasta 3 fotos a un modelo de visión de Kimi
+   - **Asistente con IA (opcional):** si el servidor tiene `KIMI_API_KEY` y se
+     enciende «Sugerir datos con IA» en el paso de fotos (apagado por omisión;
+     también hay un botón en los datos), se mandan hasta 3 fotos a un modelo de visión de Kimi
      (Moonshot AI), que sugiere nombre, descripción, categoría, color y
      material. Sólo llena lo que no se ha escrito; todo se revisa antes de
      guardar. Si ninguna categoría encaja, propone una y ofrece crearla. No
      sugiere precio.
 
 Las dos formas conviven: ambas terminan en el mismo folio `P-00042`.
+
+**Panel → Folios** lista todo folio emitido, en tres pestañas: **Productos**
+(P-), **Contenedores** (C-) y **Prueba** (TEST-). Cada uno muestra su estado
+(*en blanco* / *registrado*, o en contenedores *vacío* / *con productos*;
+o *anulado*) y su origen: **de una hoja** en blanco o **manual** (asignado o
+escrito al registrar un producto, o un contenedor escrito a mano en
+«Ubicación»). Desde ahí se reimprime la etiqueta de uno o de todos los del
+filtro, útil para los manuales.
+
+- **Un folio real nunca se borra ni se repite.** Uno en blanco cuya etiqueta
+  se perdió o dañó se **anula** (también «los libres de esta hoja») y se puede
+  reactivar. Un folio anulado no se puede registrar.
+- **Borrar un producto** (panel → Productos) sólo se puede si nunca aparece en
+  una venta o pedido; si ya se vendió, se desmarca «Activo» y deja de
+  venderse sin perder el historial. Al borrarlo, su folio queda emitido y
+  vuelve a estar *en blanco*: la etiqueta pegada sirve para registrarlo de
+  nuevo.
+- **Contenedores:** «Contenedores en blanco» aparta C-001, C-002… y los
+  imprime en etiqueta grande (95 × 55 mm, 8 por hoja) para pegar en las cajas.
+  Llevan tres cifras: «C-1», «C 01» o una etiqueta vieja «C-01» se leen como
+  `C-001`. Uno con productos dentro no se puede anular; su contenido enlaza a
+  Productos filtrado por esa ubicación.
+- **Modo prueba:** en «Registrar con cámara», el interruptor «Modo prueba»
+  registra con folios `TEST-00001` (escaneando una etiqueta TEST- o con «Sin
+  etiqueta»). Esos productos nunca se venden (inactivos, fuera de la tienda en
+  línea; la caja rechaza los TEST-). En Folios → **Prueba** se borran de
+  verdad, uno por uno (con su producto y fotos) o con **Borrar todo lo de
+  prueba**. También se pueden imprimir hojas de prueba.
 
 | Variable (`.env.local` / `.env.prod.local`) | Para qué |
 | --- | --- |

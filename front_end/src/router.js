@@ -27,6 +27,7 @@ const routes = [
       { path: '', name: 'admin', component: () => import('./vistas/admin/Resumen.vue') },
       { path: 'pedidos', name: 'admin-pedidos', component: () => import('./vistas/admin/Pedidos.vue') },
       { path: 'productos', name: 'admin-productos', component: () => import('./vistas/admin/Productos.vue') },
+      { path: 'folios', name: 'admin-folios', component: () => import('./vistas/admin/Folios.vue') },
       { path: 'categorias', name: 'admin-categorias', component: () => import('./vistas/admin/Categorias.vue') },
       { path: 'envios', name: 'admin-envios', component: () => import('./vistas/admin/Envios.vue') },
       { path: 'usuarios', name: 'admin-usuarios', component: () => import('./vistas/admin/Usuarios.vue') },

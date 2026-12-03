@@ -18,6 +18,8 @@ const router = useRouter()
 
 /** Folio de contenedor («C-001»): se rechaza en la venta, no es un producto. */
 const ES_CONTENEDOR = /^C-?\d{1,4}$/i
+/** Folio del modo prueba («TEST-00003»): esos productos no se venden. */
+const ES_PRUEBA = /^TEST-\d+$/i
 
 const productos = ref([])
 const categorias = ref([])
@@ -104,6 +106,7 @@ async function porCodigo(texto) {
 /** Lo que lee la cámara: responde al escáner qué mostrar. */
 async function alLeerConCamara(codigo) {
   if (ES_CONTENEDOR.test(codigo)) return { ok: false, texto: `${codigo.toUpperCase()} es un contenedor, no un producto.` }
+  if (ES_PRUEBA.test(codigo)) return { ok: false, texto: `${codigo.toUpperCase()} es un producto de prueba: no se vende.` }
   const producto = await porCodigo(codigo)
   if (!producto) return { ok: false, texto: `No hay ningún producto con «${codigo}».` }
   const motivo = agregar(producto, true)
@@ -139,8 +142,8 @@ function cambiar(linea, delta) {
 async function alEnter() {
   const texto = filtro.value.trim()
   if (!texto) return
-  if (ES_CONTENEDOR.test(texto)) {
-    avisar(`${texto.toUpperCase()} es un contenedor, no un producto.`, 'error')
+  if (ES_CONTENEDOR.test(texto) || ES_PRUEBA.test(texto)) {
+    avisar(`${texto.toUpperCase()} es ${ES_PRUEBA.test(texto) ? 'un producto de prueba: no se vende' : 'un contenedor, no un producto'}.`, 'error')
     filtro.value = ''
     return
   }

@@ -9,7 +9,7 @@ import Icono from '../../componentes/Icono.vue'
 const props = defineProps({
   producto: { type: Object, default: null },
   categorias: { type: Array, required: true },
-  // Las cajas ya usadas, para sugerirlas y no escribir «C-1» en uno y «C-01» en otro.
+  // Las cajas ya usadas, para sugerirlas y no escribir «C-1» en uno y «C-001» en otro.
   ubicaciones: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['guardado', 'borrado', 'cerrar', 'etiquetas'])
@@ -142,7 +142,9 @@ function mover(i, paso) {
 async function borrar() {
   const ok = await confirmar({
     titulo: `¿Borrar «${actual.value.nombre}»?`,
-    texto: 'Las ventas anteriores conservan su nombre y precio. Si sólo quieres dejar de venderlo, desmarca «Activo».',
+    texto: actual.value.prueba
+      ? 'Es un producto de prueba: se borra con sus fotos y su folio.'
+      : 'Sólo se puede si no aparece en ninguna venta o pedido (si no, desmarca «Activo»). Su folio queda en blanco para volver a registrarlo con la misma etiqueta.',
     aceptar: 'Borrar producto',
     peligro: true,
   })
@@ -163,6 +165,7 @@ async function borrar() {
       <button class="boton fantasma icono cerrar" type="button" aria-label="Cerrar" @click="emit('cerrar')"><Icono nombre="cerrar" /></button>
       <span class="etiqueta">{{ actual ? 'Editar' : 'Nuevo' }}</span>
       <h2 class="raya">{{ actual ? actual.nombre : 'Nuevo producto' }}</h2>
+      <p v-if="actual?.prueba" class="insignia aviso aviso-prueba">Producto de prueba ({{ actual.sku }}): no se vende en ningún canal. Se borra desde Folios → Prueba.</p>
 
       <div class="disposicion">
         <div class="lado-foto">
@@ -231,7 +234,7 @@ async function borrar() {
           </label>
           <label class="campo" :class="{ error: errores.ubicacion }">
             <span>Ubicación <span class="tenue">— caja</span></span>
-            <input v-model="form.ubicacion" class="entrada" list="ubicaciones-usadas" maxlength="30" placeholder="C-01" autocapitalize="characters" />
+            <input v-model="form.ubicacion" class="entrada" list="ubicaciones-usadas" maxlength="30" placeholder="C-001" autocapitalize="characters" />
             <datalist id="ubicaciones-usadas">
               <option v-for="u in ubicaciones" :key="u" :value="u" />
             </datalist>
@@ -274,6 +277,11 @@ async function borrar() {
 </template>
 
 <style scoped>
+.aviso-prueba {
+  margin: -12px 0 18px;
+  white-space: normal;
+}
+
 h2 {
   margin: 6px 0 24px;
   padding-right: 40px;

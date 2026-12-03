@@ -10,7 +10,6 @@ import FotoProducto from '../../componentes/FotoProducto.vue'
 import Icono from '../../componentes/Icono.vue'
 import FormProducto from './FormProducto.vue'
 import Etiquetas from './Etiquetas.vue'
-import FoliosEnBlanco from './FoliosEnBlanco.vue'
 import MapaCajas from './MapaCajas.vue'
 
 const route = useRoute()
@@ -18,15 +17,16 @@ const router = useRouter()
 const productos = ref([])
 const categorias = ref([])
 const cargando = ref(true)
-const busqueda = ref('')
+// ?q=P-00042 (desde panel → Folios) llega ya buscado.
+const busqueda = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const filtroCategoria = ref('')
-// '' = todas, 'sin' = sin ubicación, o una caja («C-01»).
-const filtroUbicacion = ref('')
+// '' = todas, 'sin' = sin ubicación, o una caja («C-001»).
+// ?ubicacion=C-001 (desde panel → Folios → Contenedores) llega ya filtrado.
+const filtroUbicacion = ref(typeof route.query.ubicacion === 'string' ? route.query.ubicacion : '')
 const soloResurtir = ref(false)
 const verMapa = ref(false)
 /** Productos de las etiquetas a imprimir; null = cerrado. */
 const paraEtiquetas = ref(null)
-const verFolios = ref(false)
 /** null = cerrado, {} = nuevo, producto = edición. */
 const editando = ref(null)
 // Con cientos de productos (catálogo de demostración) la tabla se pinta por partes.
@@ -129,9 +129,9 @@ function alBorrar(id) {
     <button class="boton suave chico" type="button" :disabled="!visibles.length" @click="paraEtiquetas = visibles">
       <Icono nombre="qr" :tam="16" /> Etiquetas QR
     </button>
-    <button class="boton suave chico" type="button" @click="verFolios = true">
-      <Icono nombre="imprimir" :tam="16" /> Folios en blanco
-    </button>
+    <RouterLink :to="{ name: 'admin-folios' }" class="boton suave chico">
+      <Icono nombre="imprimir" :tam="16" /> Folios
+    </RouterLink>
   </div>
 
   <div class="tarjeta">
@@ -149,6 +149,7 @@ function alBorrar(id) {
               <strong>{{ p.nombre }}</strong>
               <span v-if="p.destacado" class="insignia violeta" style="margin-left: 6px">Destacado</span>
               <span v-if="p.envioGratis" class="insignia exito" style="margin-left: 6px">Envío gratis</span>
+              <span v-if="p.prueba" class="insignia aviso" style="margin-left: 6px">Prueba</span>
               <small class="tenue solo-movil">
                 <strong v-if="p.ubicacion" class="ubicacion-movil">{{ p.ubicacion }}</strong>
                 {{ p.categoria?.nombre || 'Sin categoría' }} · {{ p.sku }}
@@ -197,7 +198,6 @@ function alBorrar(id) {
     @etiquetas="(p) => (paraEtiquetas = [p])"
   />
 
-  <FoliosEnBlanco v-if="verFolios" @cerrar="verFolios = false" />
   <Etiquetas v-if="paraEtiquetas" :productos="paraEtiquetas" @cerrar="paraEtiquetas = null" />
 </template>
 

@@ -20,6 +20,10 @@ import Icono from '../../componentes/Icono.vue'
  * KIMI_API_KEY en el servidor) analiza las fotos y llena nombre, descripción y
  * categoría. En el paso 3 también se puede pedir con su botón. Sólo llena lo que
  * la persona no ha tocado, y todo se puede corregir antes de guardar.
+ *
+ * Modo prueba: los productos se registran con folio TEST- (escaneando una
+ * etiqueta TEST- o «Sin etiqueta»), no se venden en ningún canal y se borran
+ * de verdad desde panel → Folios → Prueba. Se apaga al salir de la pantalla.
  */
 const MAX_FOTOS = 6
 const CLAVE_CONTENEDOR = 'mikha.registro.contenedor'
@@ -37,6 +41,8 @@ const fotos = ref([])
 const guardando = ref(false)
 const errores = ref({})
 const registrados = ref([])
+/** Modo prueba (TEST-). Sólo en memoria: al volver a entrar, apagado. */
+const prueba = ref(false)
 
 // Asistente con IA.
 /** Interruptor del paso 2: analizar las fotos al pasar a los datos. Apagado en cada producto. */
@@ -57,7 +63,9 @@ watch(
   (c) => localStorage.setItem(CLAVE_CATEGORIA, c),
 )
 
-const etiquetaObjetivo = computed(() => objetivo.value?.sku || objetivo.value?.codigoBarras || '')
+const etiquetaObjetivo = computed(
+  () => objetivo.value?.sku || objetivo.value?.codigoBarras || (prueba.value ? 'un folio TEST- nuevo' : 'un folio nuevo'),
+)
 
 onMounted(async () => {
   document.title = 'Registrar con cámara · Mikha Store'
@@ -76,12 +84,16 @@ async function alLeer(codigo) {
   switch (r.tipo) {
     case 'contenedor':
       contenedor.value = r.ubicacion
-      return { ok: true, texto: `Contenedor ${r.ubicacion}: lo que registres queda ahí.` }
+      return { ok: true, texto: `Contenedor ${r.ubicacion}${r.contenido?.productos ? ` (ya tiene ${r.contenido.productos})` : ''}: lo que registres queda ahí.` }
     case 'producto':
       return { ok: false, texto: `${r.producto.sku} ya es «${r.producto.nombre}».`, detalle: r.producto.ubicacion || '' }
     case 'folio':
+      if (r.prueba && !prueba.value) return { ok: false, texto: `${r.folio} es un folio de prueba: activa «Modo prueba».` }
+      if (!r.prueba && prueba.value) return { ok: false, texto: `${r.folio} es un folio real: apaga «Modo prueba» para usarlo, o usa «Sin etiqueta».` }
       empezar({ sku: r.folio })
       return { ok: true, texto: `${r.folio} libre` }
+    case 'anulado':
+      return { ok: false, texto: `${r.folio} está anulado. Reactívalo en panel → Folios o usa otra etiqueta.` }
     case 'codigo':
       empezar({ codigoBarras: r.codigo })
       return { ok: true, texto: `Código ${r.codigo} nuevo` }
@@ -210,6 +222,7 @@ async function guardar() {
         descripcion: form.descripcion,
         enLinea: form.enLinea,
         activo: true,
+        prueba: prueba.value,
       },
     })
     let fallaron = 0
@@ -237,12 +250,13 @@ async function guardar() {
 
 <template>
   <div class="registro">
-    <header class="barra">
+    <header class="barra" :class="{ 'de-prueba': prueba }">
       <RouterLink :to="{ name: 'admin-productos' }" class="boton fantasma claro icono" aria-label="Volver al panel" title="Volver al panel"><Icono nombre="atras" /></RouterLink>
       <div class="crece">
         <span class="etiqueta">Inventario</span>
         <h1>Registrar con cámara</h1>
       </div>
+      <span v-if="prueba" class="insignia aviso">PRUEBA</span>
       <span v-if="registrados.length" class="insignia num cuenta" :title="`${registrados.length} registrados en esta sesión`">{{ registrados.length }} <Icono nombre="check" :tam="14" /></span>
     </header>
 
@@ -275,6 +289,19 @@ async function guardar() {
             <button v-if="contenedor" class="boton fantasma claro icono chico" type="button" aria-label="Quitar contenedor" @click="contenedor = ''"><Icono nombre="cerrar" :tam="16" /></button>
           </label>
           <p class="pista">Escanea la etiqueta de un contenedor para guardar ahí lo que registres.</p>
+
+          <button class="boton fantasma claro ancho" type="button" @click="empezar({ sku: '' })">
+            <Icono nombre="mas" :tam="18" /> Sin etiqueta: asignarle {{ prueba ? 'un folio TEST-' : 'el siguiente folio' }}
+          </button>
+
+          <label class="interruptor" :class="{ encendido: prueba, 'de-prueba': prueba }">
+            <input v-model="prueba" type="checkbox" role="switch" />
+            <span class="riel" aria-hidden="true"><span class="perilla" /></span>
+            <span class="crece">
+              <strong>Modo prueba</strong>
+              <small>{{ prueba ? 'Folios TEST-: no se venden y se borran desde Folios → Prueba.' : 'Apagado: lo que registres es real (folios P-).' }}</small>
+            </span>
+          </label>
 
           <section v-if="registrados.length" class="recientes">
             <h2>En esta sesión</h2>
@@ -652,6 +679,18 @@ async function guardar() {
   border-radius: var(--radio);
   background: rgb(255 255 255 / 8%);
   cursor: pointer;
+}
+
+.barra.de-prueba {
+  box-shadow: inset 0 -4px 0 var(--aviso-200);
+}
+
+.interruptor.de-prueba.encendido {
+  background: rgb(252 211 77 / 18%);
+}
+
+.interruptor.de-prueba.encendido .riel {
+  background: var(--aviso-200);
 }
 
 .interruptor.encendido {

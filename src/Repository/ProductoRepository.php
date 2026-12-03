@@ -92,21 +92,33 @@ final class ProductoRepository extends ServiceEntityRepository
     }
 
     /**
-     * El número de folio más alto que ya tiene un producto («P-00041» → 41).
-     * Los SKU tecleados a mano con otra forma no cuentan.
+     * El número de folio más alto que ya tiene un producto con ese prefijo
+     * («P-00041» → 41). Los SKU tecleados a mano con otra forma no cuentan.
      */
-    public function mayorFolio(): int
+    public function mayorFolio(string $prefijo = Producto::FOLIO_PREFIJO): int
     {
         $skus = $this->createQueryBuilder('p')->select('p.sku')
-            ->where('p.sku LIKE :prefijo')->setParameter('prefijo', Producto::FOLIO_PREFIJO.'%')
+            ->where('p.sku LIKE :prefijo')->setParameter('prefijo', $prefijo.'%')
             ->getQuery()->getSingleColumnResult();
 
-        $mayor = 0;
-        foreach ($skus as $sku) {
-            $mayor = max($mayor, Folios::numero((string) $sku) ?? 0);
-        }
+        return array_reduce($skus, static fn (int $m, $s) => max($m, Folios::analizar((string) $s)['numero'] ?? 0), 0);
+    }
 
-        return $mayor;
+    /**
+     * Los productos que usan estos folios, por SKU.
+     *
+     * @param list<string> $skus
+     *
+     * @return array<string, Producto>
+     */
+    public function porSkus(array $skus): array
+    {
+        if ([] === $skus) {
+            return [];
+        }
+        $lista = $this->createQueryBuilder('p')->where('p.sku IN (:skus)')->setParameter('skus', $skus)->getQuery()->getResult();
+
+        return array_combine(array_map(static fn (Producto $p) => $p->getSku(), $lista), $lista);
     }
 
     /** Cuántos de estos folios ya tienen producto. */
@@ -119,6 +131,56 @@ final class ProductoRepository extends ServiceEntityRepository
         return (int) $this->createQueryBuilder('p')->select('COUNT(p.id)')
             ->where('p.sku IN (:skus)')->setParameter('skus', $skus)
             ->getQuery()->getSingleScalarResult();
+    }
+
+    /** En cuántas ventas o pedidos aparece (de cualquier estado). */
+    public function vecesVendido(Producto $producto): int
+    {
+        return (int) $this->getEntityManager()->createQuery(
+            'SELECT COUNT(a.id) FROM App\Entity\PedidoArticulo a WHERE a.producto = :p'
+        )->setParameter('p', $producto)->getSingleScalarResult();
+    }
+
+    /** El número de contenedor más alto que usa algún producto («C-012» → 12). */
+    public function mayorContenedor(): int
+    {
+        $ubicaciones = $this->createQueryBuilder('p')->select('DISTINCT p.ubicacion')
+            ->where('p.ubicacion LIKE :c')->setParameter('c', Producto::CONTENEDOR_PREFIJO.'%')
+            ->getQuery()->getSingleColumnResult();
+
+        return array_reduce($ubicaciones, static fn (int $m, $u) => max($m, Folios::analizarContenedor((string) $u)['numero'] ?? 0), 0);
+    }
+
+    /**
+     * Qué hay en cada contenedor.
+     *
+     * @param list<string> $codigos
+     *
+     * @return array<string, array{productos: int, piezas: int}> sólo los que tienen algo
+     */
+    public function contenidoDe(array $codigos): array
+    {
+        if ([] === $codigos) {
+            return [];
+        }
+        $filas = $this->createQueryBuilder('p')
+            ->select('p.ubicacion AS codigo', 'COUNT(p.id) AS productos', 'SUM(p.stock) AS piezas')
+            ->where('p.ubicacion IN (:c)')->setParameter('c', $codigos)
+            ->groupBy('p.ubicacion')->getQuery()->getArrayResult();
+        $contenido = [];
+        foreach ($filas as $f) {
+            $contenido[$f['codigo']] = ['productos' => (int) $f['productos'], 'piezas' => (int) $f['piezas']];
+        }
+
+        return $contenido;
+    }
+
+    /** @return list<Producto> los de modo prueba (SKU «TEST-…») */
+    public function dePrueba(): array
+    {
+        return $this->createQueryBuilder('p')
+            ->where('p.sku LIKE :p')->setParameter('p', Producto::PREFIJO_PRUEBA.'%')
+            ->getQuery()->getResult();
     }
 
     public function skuOcupado(string $sku, ?int $excepto = null): bool
@@ -157,7 +219,7 @@ final class ProductoRepository extends ServiceEntityRepository
             return;
         }
 
-        $qb->andWhere('p.nombre LIKE :q OR p.sku LIKE :q OR p.codigoBarras = :exacto OR p.descripcion LIKE :q')
+        $qb->andWhere('p.nombre LIKE :q OR p.sku LIKE :q OR p.codigoBarras = :exacto OR p.ubicacion = :exacto OR p.descripcion LIKE :q')
             ->setParameter('q', '%'.addcslashes($busqueda, '%_\\').'%')
             ->setParameter('exacto', $busqueda);
     }

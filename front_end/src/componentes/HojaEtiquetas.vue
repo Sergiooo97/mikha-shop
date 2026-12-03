@@ -10,7 +10,7 @@ import { dinero } from '../formato.js'
  */
 const props = defineProps({
   etiquetas: { type: Array, required: true },
-  tamano: { type: String, default: 'mediana' }, // chica | mediana
+  tamano: { type: String, default: 'mediana' }, // chica | mediana | grande
   espacioPrecio: { type: Boolean, default: false },
 })
 
@@ -33,6 +33,7 @@ watchEffect(() => {
 export const TAMANOS = {
   chica: 'Chica · 38 × 25 mm',
   mediana: 'Mediana · 50 × 30 mm',
+  grande: 'Grande · 95 × 55 mm (contenedores)',
 }
 </script>
 
@@ -135,6 +136,30 @@ export const TAMANOS = {
 
 .mediana .folio {
   font-size: 8pt;
+}
+
+.grande .etiqueta-qr {
+  width: 95mm;
+  height: 55mm;
+  gap: 4mm;
+  padding: 3mm;
+}
+
+.grande .qr {
+  width: 48mm;
+  height: 48mm;
+}
+
+.grande .nombre {
+  font-size: 11pt;
+}
+
+.grande .precio {
+  font-size: 18pt;
+}
+
+.grande .folio {
+  font-size: 24pt;
 }
 
 .chica .etiqueta-qr {

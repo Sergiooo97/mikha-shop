@@ -1,8 +1,8 @@
-/** Ubicaciones físicas de los productos (cajas «C-01», «C-02»...). Sólo para el panel. */
+/** Ubicaciones físicas de los productos (contenedores «C-001», «C-002»...). Sólo para el panel. */
 
 const comparar = new Intl.Collator('es', { numeric: true }).compare
 
-/** Orden de recorrido: C-01, C-02 ... C-10; lo que no tiene ubicación, al final. */
+/** Orden de recorrido: C-001, C-002 ... C-010; lo que no tiene ubicación, al final. */
 export function porUbicacion(a, b) {
   if (!a.ubicacion !== !b.ubicacion) return a.ubicacion ? -1 : 1
   return comparar(a.ubicacion || '', b.ubicacion || '') || comparar(a.nombre, b.nombre)

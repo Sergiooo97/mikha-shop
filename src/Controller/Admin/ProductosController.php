@@ -7,6 +7,7 @@ namespace App\Controller\Admin;
 use App\Catalogo\FuenteCatalogo;
 use App\Entity\Producto;
 use App\Repository\CategoriaRepository;
+use App\Repository\FolioRepository;
 use App\Repository\ProductoRepository;
 use App\Service\Almacen;
 use App\Service\DatosInvalidos;
@@ -30,6 +31,7 @@ final class ProductosController extends AbstractController
         private readonly Almacen $almacen,
         private readonly FuenteCatalogo $fuente,
         private readonly Folios $folios,
+        private readonly FolioRepository $folioRepo,
     ) {
     }
 
@@ -66,6 +68,23 @@ final class ProductosController extends AbstractController
     public function borrar(int $id): JsonResponse
     {
         $producto = $this->buscar($id);
+        // Con ventas o pedidos se desactiva, no se borra: así sus reportes y
+        // tickets siguen ligados a él. Los de prueba siempre se pueden borrar.
+        $ventas = $this->productos->vecesVendido($producto);
+        if ($ventas > 0 && !$producto->esPrueba()) {
+            throw new DatosInvalidos(\sprintf(
+                '«%s» aparece en %d %s: no se puede borrar. Desmarca «Activo» para dejar de venderlo.',
+                $producto->getNombre(), $ventas, 1 === $ventas ? 'venta o pedido' : 'ventas o pedidos',
+            ));
+        }
+        // Su folio sigue emitido (tienda_folio) y queda libre: la etiqueta pegada
+        // sirve para registrarlo de nuevo. Uno de prueba se borra con él.
+        if ($producto->esPrueba()) {
+            $folio = $this->folioRepo->porCodigo($producto->getSku());
+            if (null !== $folio) {
+                $this->em->remove($folio);
+            }
+        }
         $imagenes = $producto->getImagenes();
         $this->em->remove($producto);
         $this->em->flush();
@@ -158,13 +177,19 @@ final class ProductosController extends AbstractController
             $errores['nombre'] = 'Escribe el nombre (hasta 160 caracteres).';
         }
 
+        // Modo prueba: se pide al crear; uno que ya existe lo es por su folio TEST-.
+        $prueba = null === $producto->getId() ? (bool) ($d['prueba'] ?? false) : $producto->esPrueba();
         $sku = mb_strtoupper(trim((string) ($d['sku'] ?? '')));
         if ('' === $sku) {
-            $sku = $this->folios->siguiente();
+            $sku = $this->folios->siguiente($prueba);
         } elseif (!preg_match('~^[A-Z0-9._-]{1,40}$~', $sku)) {
             $errores['sku'] = 'Sólo letras, números, punto, guion y guion bajo.';
         } elseif (1 === preg_match(Producto::PATRON_CONTENEDOR, $sku)) {
             $errores['sku'] = 'Así se escriben los folios de contenedor (C-001). Déjalo vacío para que se genere solo.';
+        } elseif ($prueba !== Producto::esFolioDePrueba($sku)) {
+            $errores['sku'] = $prueba
+                ? 'Un producto de prueba lleva folio TEST-. Déjalo vacío para que se genere solo.'
+                : 'Los folios TEST- son sólo para el modo prueba.';
         } elseif ($this->productos->skuOcupado($sku, $producto->getId())) {
             $errores['sku'] = 'Otro producto ya usa este SKU.';
         }
@@ -189,7 +214,7 @@ final class ProductosController extends AbstractController
 
         $ubicacion = Producto::normalizarUbicacion((string) ($d['ubicacion'] ?? ''));
         if (null !== $ubicacion && mb_strlen($ubicacion) > 30) {
-            $errores['ubicacion'] = 'Hasta 30 caracteres, por ejemplo C-01.';
+            $errores['ubicacion'] = 'Hasta 30 caracteres, por ejemplo C-001.';
         }
 
         $categoria = null;
@@ -203,6 +228,9 @@ final class ProductosController extends AbstractController
         if ([] !== $errores) {
             throw new DatosInvalidos('Revisa los datos marcados.', $errores);
         }
+        // Que el folio quede emitido para siempre (y que no esté anulado).
+        $this->folios->asegurar($sku);
+        $this->folios->asegurarContenedor($ubicacion);
 
         // El slug sigue al nombre, sin chocar con otro producto.
         $base = Texto::slug($nombre);
@@ -226,5 +254,10 @@ final class ProductosController extends AbstractController
             ->setDestacado((bool) ($d['destacado'] ?? false))
             ->setEnvioGratis((bool) ($d['envioGratis'] ?? false))
             ->setUbicacion($ubicacion);
+
+        // Uno de prueba nunca se vende: ni en la caja ni en la tienda en línea.
+        if ($prueba) {
+            $producto->setActivo(false)->setEnLinea(false)->setDestacado(false);
+        }
     }
 }
