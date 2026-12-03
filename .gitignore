@@ -8,8 +8,10 @@
 /vendor/
 ###< symfony/framework-bundle ###
 
-# Configuración del hosting con contraseñas reales.
-/.env.prod.local
+# Ningún .env va al repositorio (ni .env, ni .env.dev, ni .env.local, ni
+# .env.prod.local): cada equipo y el hosting tienen los suyos.
+/.env
+/.env.*
 
 # Fotos de productos que sube el panel.
 /almacen/
