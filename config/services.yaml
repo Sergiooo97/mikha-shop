@@ -5,6 +5,11 @@ parameters:
     # así la app arranca igual en vez de fallar por una variable sin definir.
     env(TIENDA_FUENTE): 'bd'
     env(TIENDA_CATALOGO_JSON): '%kernel.project_dir%/datos/catalogo-demo.json'
+    # Asistente con IA (Kimi) para sugerir datos de productos desde sus fotos.
+    # Sin KIMI_API_KEY, el asistente simplemente no aparece.
+    env(KIMI_API_KEY): ''
+    env(KIMI_MODELO): 'kimi-k2.6' # El más barato con visión; Kimi lo retira a fines de dic. 2026: entonces, kimi-k3.
+    env(KIMI_API_URL): 'https://api.moonshot.ai/v1'
 
 services:
     _defaults:

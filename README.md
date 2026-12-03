@@ -56,6 +56,42 @@ filtrados) o **Etiqueta** desde el formulario de un producto. Se elige cuántas
 de cada uno («una por pieza» toma las existencias), tamaño 50 × 30 o 38 × 25 mm,
 y se imprimen en hoja carta con líneas de corte.
 
+**Folios en blanco y Registrar con cámara:** la otra forma de etiquetar es al
+revés: primero la etiqueta, luego el producto.
+
+1. Panel → Productos → **Folios en blanco**: aparta N folios seguidos
+   (32 por hoja en mediana, 50 en chica) y los imprime sólo con QR y folio,
+   con un espacio opcional para escribir el precio. Quedan guardados en
+   `tienda_folio_lote`: el folio automático salta los apartados, así que nunca
+   repite uno que ya está pegado en una pieza. Cada hoja muestra cuántos de
+   sus folios ya se registraron y se puede reimprimir.
+2. Se pegan las etiquetas a los productos.
+3. **Registrar con cámara** (`/registro`, en el menú del panel y como acceso
+   directo de la app): se escanea el folio, con la misma cámara se toman las
+   fotos (cuadradas, hasta 6; la primera es la portada) y se capturan nombre,
+   precio, existencias, categoría y contenedor. «Guardar» regresa a escanear
+   el siguiente.
+   - Un código de barras de fábrica que no existe también sirve: el producto
+     se registra con ese código y un folio automático.
+   - Escanear la etiqueta de un contenedor lo deja como **contenedor activo**:
+     lo que se registre después queda en él (se recuerda en el teléfono).
+   - Un folio que ya tiene producto avisa cuál es, sin tocarlo.
+
+   - **Asistente con IA (opcional):** si el servidor tiene `KIMI_API_KEY`, al
+     pasar a los datos se mandan hasta 3 fotos a un modelo de visión de Kimi
+     (Moonshot AI), que sugiere nombre, descripción, categoría, color y
+     material. Sólo llena lo que no se ha escrito; todo se revisa antes de
+     guardar. Si ninguna categoría encaja, propone una y ofrece crearla. No
+     sugiere precio.
+
+Las dos formas conviven: ambas terminan en el mismo folio `P-00042`.
+
+| Variable (`.env.local` / `.env.prod.local`) | Para qué |
+| --- | --- |
+| `KIMI_API_KEY` | Clave de platform.kimi.ai; sin ella el asistente no aparece |
+| `KIMI_MODELO` | Opcional; `kimi-k2.6` por omisión (el más barato, ~7 s; Kimi lo retira a fines de diciembre de 2026). `kimi-k3.1-pro` reconoce mejor (~15 s, unas 3 veces más caro) |
+| `KIMI_API_URL` | Opcional; `https://api.moonshot.ai/v1` por omisión |
+
 **Venta con cámara:** en la caja, botón **Cámara** (o el acceso directo «Vender
 con cámara» de la app instalada, `/pos?camara=1`). Lee QR y códigos de barras
 de fábrica (EAN, UPC, Code 128): cada lectura suma una pieza, con pitido y

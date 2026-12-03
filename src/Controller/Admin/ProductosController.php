@@ -10,6 +10,7 @@ use App\Repository\CategoriaRepository;
 use App\Repository\ProductoRepository;
 use App\Service\Almacen;
 use App\Service\DatosInvalidos;
+use App\Service\Folios;
 use App\Service\Texto;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,6 +29,7 @@ final class ProductosController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly Almacen $almacen,
         private readonly FuenteCatalogo $fuente,
+        private readonly Folios $folios,
     ) {
     }
 
@@ -158,7 +160,7 @@ final class ProductosController extends AbstractController
 
         $sku = mb_strtoupper(trim((string) ($d['sku'] ?? '')));
         if ('' === $sku) {
-            $sku = $this->productos->siguienteFolio();
+            $sku = $this->folios->siguiente();
         } elseif (!preg_match('~^[A-Z0-9._-]{1,40}$~', $sku)) {
             $errores['sku'] = 'Sólo letras, números, punto, guion y guion bajo.';
         } elseif (1 === preg_match(Producto::PATRON_CONTENEDOR, $sku)) {

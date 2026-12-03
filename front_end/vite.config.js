@@ -90,6 +90,7 @@ export default defineConfig({
           { name: 'Ofertas', url: '/catalogo?orden=descuento', icons: [{ src: '/brand/icono-192.png', sizes: '192x192' }] },
           { name: 'Punto de venta', url: '/pos', icons: [{ src: '/brand/icono-192.png', sizes: '192x192' }] },
           { name: 'Vender con cámara', url: '/pos?camara=1', icons: [{ src: '/brand/icono-192.png', sizes: '192x192' }] },
+          { name: 'Registrar con cámara', url: '/registro', icons: [{ src: '/brand/icono-192.png', sizes: '192x192' }] },
         ],
       },
       workbox: {

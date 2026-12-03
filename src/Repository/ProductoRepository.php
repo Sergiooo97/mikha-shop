@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Producto;
+use App\Service\Folios;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -91,29 +92,33 @@ final class ProductoRepository extends ServiceEntityRepository
     }
 
     /**
-     * El folio que sigue al más alto ya usado («P-00041» → «P-00042»). Los SKU
-     * tecleados a mano con otra forma no cuentan.
+     * El número de folio más alto que ya tiene un producto («P-00041» → 41).
+     * Los SKU tecleados a mano con otra forma no cuentan.
      */
-    public function siguienteFolio(): string
+    public function mayorFolio(): int
     {
         $skus = $this->createQueryBuilder('p')->select('p.sku')
             ->where('p.sku LIKE :prefijo')->setParameter('prefijo', Producto::FOLIO_PREFIJO.'%')
             ->getQuery()->getSingleColumnResult();
 
         $mayor = 0;
-        $patron = '~^'.preg_quote(Producto::FOLIO_PREFIJO, '~').'(\d+)$~';
         foreach ($skus as $sku) {
-            if (1 === preg_match($patron, (string) $sku, $m)) {
-                $mayor = max($mayor, (int) $m[1]);
-            }
+            $mayor = max($mayor, Folios::numero((string) $sku) ?? 0);
         }
 
-        // Por si dos personas dan de alta a la vez: el siguiente libre.
-        do {
-            $folio = Producto::folio(++$mayor);
-        } while ($this->skuOcupado($folio));
+        return $mayor;
+    }
 
-        return $folio;
+    /** Cuántos de estos folios ya tienen producto. */
+    public function cuantosConSku(array $skus): int
+    {
+        if ([] === $skus) {
+            return 0;
+        }
+
+        return (int) $this->createQueryBuilder('p')->select('COUNT(p.id)')
+            ->where('p.sku IN (:skus)')->setParameter('skus', $skus)
+            ->getQuery()->getSingleScalarResult();
     }
 
     public function skuOcupado(string $sku, ?int $excepto = null): bool

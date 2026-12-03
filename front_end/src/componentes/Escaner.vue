@@ -14,10 +14,14 @@ import Icono from './Icono.vue'
  * Un código que sigue frente a la cámara no se vuelve a leer: para sumar otra
  * pieza igual se retira y se vuelve a acercar. Así no se cuenta doble por
  * dejar el producto quieto.
+ *
+ * Con `modo="foto"` deja de leer códigos, el visor se vuelve cuadrado (como
+ * las fotos del catálogo) y `capturar()` devuelve justo lo que se ve.
  */
 const props = defineProps({
-  alLeer: { type: Function, required: true },
+  alLeer: { type: Function, default: null },
   ayuda: { type: String, default: 'Apunta al código QR o de barras' },
+  modo: { type: String, default: 'codigo' }, // codigo | foto
 })
 
 const FORMATOS = ['qr_code', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39']
@@ -30,7 +34,7 @@ const video = ref(null)
 const estado = ref('iniciando') // iniciando | listo | error
 const error = ref('')
 const resultado = ref(null) // { ok, texto, detalle }
-const destello = ref('') // '' | 'ok' | 'mal'
+const destello = ref('') // '' | 'ok' | 'mal' | 'foto'
 const hayLinterna = ref(false)
 const linterna = ref(false)
 
@@ -94,7 +98,8 @@ async function iniciar() {
     const [f, d] = await Promise.all([
       navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        // 1080p: alcanza para fotos del catálogo (se guardan a 1200 px como máximo).
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
       }),
       crearDetector().catch(() => null),
     ])
@@ -127,7 +132,7 @@ function detener() {
 
 async function ciclo() {
   if (!activo || !flujo) return
-  if (!ocupado && video.value?.readyState >= 2) {
+  if (!ocupado && props.modo === 'codigo' && props.alLeer && video.value?.readyState >= 2) {
     try {
       const codigos = await detector.detect(video.value)
       await revisar(codigos.map((c) => c.rawValue.trim()).filter(Boolean))
@@ -191,6 +196,26 @@ function avisar(ok) {
   }
 }
 
+/** La foto cuadrada del centro, como se ve en el visor. JPEG de hasta 1200 px. */
+async function capturar() {
+  const v = video.value
+  if (estado.value !== 'listo' || !v?.videoWidth) throw new Error('La cámara todavía no está lista.')
+  const lado = Math.min(v.videoWidth, v.videoHeight)
+  const salida = Math.min(lado, 1200)
+  const lienzo = document.createElement('canvas')
+  lienzo.width = lienzo.height = salida
+  lienzo.getContext('2d').drawImage(v, (v.videoWidth - lado) / 2, (v.videoHeight - lado) / 2, lado, lado, 0, 0, salida, salida)
+  const foto = await new Promise((listo) => lienzo.toBlob(listo, 'image/jpeg', 0.9))
+  if (!foto) throw new Error('No se pudo tomar la foto.')
+  destello.value = 'foto'
+  clearTimeout(quitarDestello)
+  quitarDestello = setTimeout(() => (destello.value = ''), 250)
+  navigator.vibrate?.(30)
+  return foto
+}
+
+defineExpose({ capturar })
+
 async function alternarLinterna() {
   const pista = flujo?.getVideoTracks()[0]
   if (!pista) return
@@ -223,9 +248,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="escaner">
-    <div class="visor" :class="destello">
+    <div class="visor" :class="[destello, { cuadrado: modo === 'foto' }]">
       <video ref="video" muted playsinline autoplay />
-      <div v-if="estado === 'listo'" class="mira" aria-hidden="true" />
+      <div v-if="estado === 'listo' && modo === 'codigo'" class="mira" aria-hidden="true" />
       <div v-if="estado === 'iniciando'" class="capa"><span class="cargando" /> Abriendo la cámara…</div>
       <div v-else-if="estado === 'error'" class="capa error" role="alert">
         <Icono nombre="foto" :tam="32" />
@@ -244,7 +269,7 @@ onBeforeUnmount(() => {
         <Icono nombre="linterna" />
       </button>
     </div>
-    <p class="resultado" :class="{ mal: resultado && !resultado.ok, ok: resultado?.ok }" aria-live="polite">
+    <p v-if="modo === 'codigo'" class="resultado" :class="{ mal: resultado && !resultado.ok, ok: resultado?.ok }" aria-live="polite">
       <template v-if="resultado">
         <strong>{{ resultado.texto }}</strong>
         <span v-if="resultado.detalle" class="num">{{ resultado.detalle }}</span>
@@ -263,14 +288,30 @@ onBeforeUnmount(() => {
 
 .visor {
   position: relative;
+  align-self: center;
   overflow: hidden;
   aspect-ratio: 4 / 3;
-  max-height: 46dvh;
-  width: 100%;
+  /* El ancho manda: así la proporción se respeta aunque falte alto. */
+  width: min(100%, calc(46dvh * 4 / 3));
   border: 4px solid transparent;
   border-radius: var(--radio-lg);
   background: #000;
   transition: border-color 0.12s;
+}
+
+.visor.cuadrado {
+  aspect-ratio: 1;
+  width: min(100%, 52dvh);
+}
+
+/* El «clic» de la foto. */
+.visor.foto::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0.7;
+  pointer-events: none;
 }
 
 .visor.ok {

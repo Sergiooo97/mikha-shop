@@ -17,6 +17,8 @@ const routes = [
   },
   { path: '/acceso', name: 'acceso', component: () => import('./vistas/Acceso.vue') },
   { path: '/pos', name: 'pos', component: () => import('./vistas/pos/Pos.vue'), meta: { requiere: 'personal' } },
+  // Pantalla completa para el celular, fuera del menú del panel.
+  { path: '/registro', name: 'registro', component: () => import('./vistas/admin/Registro.vue'), meta: { requiere: 'admin' } },
   {
     path: '/admin',
     component: () => import('./vistas/admin/AdminLayout.vue'),

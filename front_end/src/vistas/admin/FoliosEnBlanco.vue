@@ -1,0 +1,181 @@
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { api } from '../../api.js'
+import { avisar } from '../../estado/avisos.js'
+import { fecha } from '../../formato.js'
+import HojaEtiquetas, { TAMANOS } from '../../componentes/HojaEtiquetas.vue'
+import Icono from '../../componentes/Icono.vue'
+
+/**
+ * Hojas de folios en blanco: se apartan N folios seguidos, se imprimen sólo
+ * con QR y folio, se pegan a los productos y después se registran escaneando
+ * (Registrar con cámara). Una hoja anterior se puede reimprimir.
+ */
+const emit = defineEmits(['cerrar'])
+
+// Lo que cabe en una hoja carta: 4 × 8 medianas, 5 × 10 chicas.
+const POR_HOJA = { mediana: 32, chica: 50 }
+
+const tamano = ref('mediana')
+const cantidad = ref(POR_HOJA.mediana)
+const espacioPrecio = ref(true)
+const lotes = ref([])
+const elegido = ref(null)
+const cargando = ref(true)
+const apartando = ref(false)
+
+onMounted(async () => {
+  try {
+    lotes.value = await api('/admin/folios/lotes')
+  } catch (e) {
+    avisar(e.message, 'error')
+  }
+  cargando.value = false
+})
+
+function alCambiarTamano() {
+  cantidad.value = POR_HOJA[tamano.value]
+}
+
+async function apartar() {
+  apartando.value = true
+  try {
+    const lote = await api('/admin/folios/lotes', { metodo: 'POST', datos: { cantidad: Number(cantidad.value) } })
+    lotes.value = [lote, ...lotes.value]
+    elegido.value = lote
+    avisar(`Folios ${lote.primero} a ${lote.ultimo} apartados. Ya puedes imprimirlos.`)
+  } catch (e) {
+    avisar(e.message, 'error')
+  } finally {
+    apartando.value = false
+  }
+}
+
+const etiquetas = computed(() => (elegido.value?.folios || []).map((folio) => ({ clave: folio, folio })))
+
+const imprimir = () => window.print()
+</script>
+
+<template>
+  <div class="velo" @click.self="emit('cerrar')" @keydown.esc="emit('cerrar')">
+    <div class="dialogo ancho" role="dialog" aria-modal="true" aria-label="Folios en blanco">
+      <button class="boton fantasma icono cerrar" type="button" aria-label="Cerrar" @click="emit('cerrar')"><Icono nombre="cerrar" /></button>
+      <span class="etiqueta">Inventario</span>
+      <h2 class="raya">Folios en blanco</h2>
+      <p class="tenue intro">
+        Imprime etiquetas sólo con QR y folio, pégalas a tus productos y regístralos después escaneándolas con
+        <RouterLink to="/registro">Registrar con cámara</RouterLink>. Los folios quedan apartados: ningún producto nuevo los repite.
+      </p>
+
+      <div class="fila envuelve opciones">
+        <select v-model="tamano" class="entrada pildora" aria-label="Tamaño de etiqueta" @change="alCambiarTamano">
+          <option v-for="(nombre, clave) in TAMANOS" :key="clave" :value="clave">{{ nombre }}</option>
+        </select>
+        <label class="fila cuantos">
+          <span>Folios</span>
+          <input v-model.number="cantidad" class="entrada num" type="number" min="1" max="500" step="1" />
+        </label>
+        <button class="boton" type="button" :disabled="apartando || !(cantidad >= 1)" @click="apartar">
+          <Icono nombre="mas" :tam="18" /> {{ apartando ? 'Apartando…' : 'Apartar folios nuevos' }}
+        </button>
+      </div>
+
+      <div v-if="cargando" class="vacio"><span class="cargando" /></div>
+      <div v-else-if="lotes.length" class="lista">
+        <button
+          v-for="l in lotes"
+          :key="l.id"
+          type="button"
+          class="fila entre renglon"
+          :class="{ activo: elegido?.id === l.id }"
+          @click="elegido = l"
+        >
+          <span class="crece">
+            <strong class="num">{{ l.primero }} – {{ l.ultimo }}</strong>
+            <small class="tenue"> · {{ fecha(l.creadoEn) }} · {{ l.creadoPor }}</small>
+          </span>
+          <span class="insignia num" :class="{ exito: l.usados === l.cantidad }">{{ l.usados }} / {{ l.cantidad }} registrados</span>
+        </button>
+      </div>
+
+      <template v-if="elegido">
+        <div class="fila entre envuelve barra-hoja">
+          <strong class="num">{{ elegido.primero }} – {{ elegido.ultimo }} · {{ elegido.cantidad }} etiquetas</strong>
+          <div class="fila envuelve">
+            <label class="casilla"><input v-model="espacioPrecio" type="checkbox" /> Espacio para el precio</label>
+            <button class="boton" type="button" @click="imprimir"><Icono nombre="imprimir" :tam="18" /> Imprimir</button>
+          </div>
+        </div>
+        <HojaEtiquetas :etiquetas="etiquetas" :tamano="tamano" :espacio-precio="espacioPrecio" />
+      </template>
+      <p v-else-if="!cargando" class="tenue">Aparta folios nuevos o elige una hoja anterior para reimprimirla.</p>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.intro {
+  margin: 0 0 14px;
+}
+
+.opciones {
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.opciones select {
+  width: auto;
+  min-height: 40px;
+}
+
+.cuantos {
+  gap: 8px;
+  font-weight: 600;
+}
+
+.cuantos input {
+  width: 90px;
+  min-height: 40px;
+  text-align: right;
+}
+
+.lista {
+  max-height: 26dvh;
+  overflow-y: auto;
+  margin-bottom: 14px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+
+.renglon {
+  width: 100%;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--lavanda-100);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.renglon:last-child {
+  border-bottom: 0;
+}
+
+.renglon.activo {
+  background: var(--cielo-50);
+}
+
+.barra-hoja {
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+@media print {
+  .dialogo {
+    max-height: none;
+    overflow: visible;
+    box-shadow: none;
+  }
+}
+</style>

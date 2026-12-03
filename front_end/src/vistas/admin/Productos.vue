@@ -10,6 +10,7 @@ import FotoProducto from '../../componentes/FotoProducto.vue'
 import Icono from '../../componentes/Icono.vue'
 import FormProducto from './FormProducto.vue'
 import Etiquetas from './Etiquetas.vue'
+import FoliosEnBlanco from './FoliosEnBlanco.vue'
 import MapaCajas from './MapaCajas.vue'
 
 const route = useRoute()
@@ -25,6 +26,7 @@ const soloResurtir = ref(false)
 const verMapa = ref(false)
 /** Productos de las etiquetas a imprimir; null = cerrado. */
 const paraEtiquetas = ref(null)
+const verFolios = ref(false)
 /** null = cerrado, {} = nuevo, producto = edición. */
 const editando = ref(null)
 // Con cientos de productos (catálogo de demostración) la tabla se pinta por partes.
@@ -100,7 +102,10 @@ function alBorrar(id) {
       <span class="etiqueta">Inventario</span>
       <h1 class="raya">Productos</h1>
     </div>
-    <button class="boton nuevo" type="button" @click="nuevoProducto"><Icono nombre="mas" :tam="18" /> Nuevo producto</button>
+    <div class="fila envuelve altas">
+      <RouterLink :to="{ name: 'registro' }" class="boton suave"><Icono nombre="qr" :tam="18" /> Registrar con cámara</RouterLink>
+      <button class="boton nuevo" type="button" @click="nuevoProducto"><Icono nombre="mas" :tam="18" /> Nuevo producto</button>
+    </div>
   </div>
 
   <p class="tenue resumen">{{ productos.length }} productos · inventario activo a precio de venta: <strong class="num">{{ dinero(valorInventario) }}</strong></p>
@@ -123,6 +128,9 @@ function alBorrar(id) {
     </button>
     <button class="boton suave chico" type="button" :disabled="!visibles.length" @click="paraEtiquetas = visibles">
       <Icono nombre="qr" :tam="16" /> Etiquetas QR
+    </button>
+    <button class="boton suave chico" type="button" @click="verFolios = true">
+      <Icono nombre="imprimir" :tam="16" /> Folios en blanco
     </button>
   </div>
 
@@ -189,6 +197,7 @@ function alBorrar(id) {
     @etiquetas="(p) => (paraEtiquetas = [p])"
   />
 
+  <FoliosEnBlanco v-if="verFolios" @cerrar="verFolios = false" />
   <Etiquetas v-if="paraEtiquetas" :productos="paraEtiquetas" @cerrar="paraEtiquetas = null" />
 </template>
 
@@ -239,6 +248,10 @@ h1 {
   margin-left: auto;
 }
 
+.altas {
+  gap: 8px;
+}
+
 .ubicacion-movil {
   margin-right: 4px;
   color: var(--tinta);
@@ -254,8 +267,9 @@ h1 {
     font-size: 1.8rem;
   }
 
-  /* La barra inferior ya trae «Agregar»; aquí se queda a lo ancho, bien visible. */
-  .nuevo {
+  /* La barra inferior ya trae «Agregar»; aquí se quedan a lo ancho, bien visibles. */
+  .altas,
+  .altas .boton {
     width: 100%;
   }
 
