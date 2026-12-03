@@ -1,0 +1,26 @@
+# see https://symfony.com/doc/current/reference/configuration/framework.html
+framework:
+    secret: '%env(APP_SECRET)%'
+
+    # La sesión sólo se abre al entrar al punto de venta o al panel: los
+    # clientes de la tienda en línea compran sin cuenta y nunca la usan.
+    session:
+        # Nombre propio en lugar de PHPSESSID: no anuncia la tecnología.
+        name: MIKHASESS
+        # JavaScript no puede leer la cookie: un XSS no puede robar la sesión.
+        cookie_httponly: true
+        cookie_secure: auto
+        # El navegador no la envía en peticiones que nacen en otra web.
+        cookie_samesite: lax
+        # Una caja suele quedarse abierta todo el turno: 12 h sin uso.
+        cookie_lifetime: 0
+        gc_maxlifetime: 43200
+        # Dentro del proyecto y no en la carpeta común del servidor, que en
+        # hosting compartido pueden leer otras cuentas.
+        save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'
+
+when@test:
+    framework:
+        test: true
+        session:
+            storage_factory_id: session.storage.factory.mock_file

@@ -1,0 +1,75 @@
+# Configuración para Apache (cPanel).
+#
+# public/ sirve dos cosas:
+#   - La app de Vue (tienda, caja y panel): HTML, JS y CSS estáticos que
+#     escribe `npm run build` desde front_end/. Apache los entrega directo.
+#   - La API (/api/...), que no existe en el disco y pasa a Symfony.
+
+DirectoryIndex index.html index.php
+
+<IfModule mod_negotiation.c>
+    # Sin esto, `/index` podría servir `index.php` saltándose el enrutador.
+    Options -MultiViews
+</IfModule>
+
+# Sin listados de carpetas (/assets/ mostraría todos los archivos).
+Options -Indexes
+
+AddType image/webp .webp
+AddType application/manifest+json .webmanifest
+# El lector de códigos de la caja (WebAssembly) carga más rápido con su tipo.
+AddType application/wasm .wasm
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Forzar HTTPS: la cookie de sesión de la caja y el panel viaja cifrada.
+    RewriteCond %{HTTPS} off
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Cuando la aplicación no cuelga de la raíz del dominio, se calcula la base
+    # para que las reescrituras sigan funcionando dentro del subdirectorio.
+    RewriteCond %{REQUEST_URI}::$0 ^(/.+)/(.*)::\2$
+    RewriteRule .* - [E=BASE:%1]
+
+    # `/index.php/algo` se redirige a `/algo`: una sola URL por recurso.
+    RewriteCond %{ENV:REDIRECT_STATUS} =""
+    RewriteRule ^index\.php(?:/(.*)|$) %{ENV:BASE}/$1 [R=301,L]
+
+    # Archivos y carpetas reales (assets, brand, index.html): directo.
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # La API, a Symfony.
+    RewriteRule ^api/ %{ENV:BASE}/index.php [L]
+
+    # Todo lo demás (/producto/taza, /pos, /admin/pedidos...) es una ruta de
+    # Vue: se responde con la app y ella decide qué pantalla mostrar.
+    RewriteRule ^ %{ENV:BASE}/index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    # Las mismas cabeceras que pone Symfony en la API, para la app estática:
+    # nadie puede incrustar la caja o el panel en un iframe (clickjacking).
+    Header always set X-Frame-Options "DENY"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "same-origin"
+
+    # Los archivos de /assets llevan un hash en el nombre: se cachean un año.
+    <FilesMatch "\.(js|css)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+
+    # El HTML, el manifiesto y el service worker se revisan siempre: así la
+    # app instalada recibe la versión nueva al publicar. (Van después de la
+    # regla de .js: con dos reglas para el mismo archivo, gana la última.)
+    <FilesMatch "^(index\.html|manifest\.webmanifest)$">
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+    </FilesMatch>
+    <FilesMatch "^(sw|registerSW|workbox-.*)\.js$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>

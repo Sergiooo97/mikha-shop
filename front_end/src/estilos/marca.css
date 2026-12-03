@@ -1,0 +1,894 @@
+/*
+ * Sistema visual de Mikha Store, a partir de la paleta oficial
+ * (material_diseño/paleta.png): cercanía, creatividad, alegría y confianza.
+ *   Fondo crema #FFFDF7 (60 %; el #FFFBEF de la paleta, aclarado) · Cielo #86E1FF (primario, 20 %)
+ *   Lavanda #C2C5FA (secundario, 10 %) · Rosa #FFE3F6 (acentos, 10 %)
+ *   Morado oscuro #3E2B6D para el texto; azul violeta #8C61FC para botones
+ *   secundarios y estados hover.
+ * Formas: cuadros muy redondeados, botones píldora, manchas orgánicas en las
+ * esquinas y una rayita cielo bajo los títulos.
+ */
+:root {
+  /* Cielo: botones primarios, highlights y elementos clave. */
+  --cielo: #86e1ff;
+  --cielo-fuerte: #5fd4fb;
+  --cielo-300: #45cffd;
+  --cielo-200: #bee1ff;
+  --cielo-100: #dcf5ff;
+  --cielo-50: #effbff;
+  /* El cielo de la marca no se lee como letra sobre crema (1.6:1):
+     para texto se usa este azul profundo (5.5:1). */
+  --cielo-texto: #0b6e99;
+
+  /* Azul violeta: botones secundarios, íconos y hover. */
+  --violeta: #8c61fc;
+  /* Con letra blanca el violeta de la paleta se queda en 4.0:1; este llega a 5.5:1. */
+  --violeta-fuerte: #7347ea;
+  --violeta-300: #b9a0fd;
+  --violeta-200: #da9fef;
+  --violeta-100: #ebe4ff;
+  --violeta-50: #f6f2ff;
+
+  /* Rosa: acentos, ofertas y estados activos. */
+  --rosa: #ffe3f6;
+  --rosa-purpura: #ebaff2;
+  --rosa-fuerte: #fd84c3;
+  --rosa-200: #fdb7d9;
+  --rosa-texto: #c2397f;
+
+  --lila: #efdaf7;
+
+  --crema: #fffdf7;
+  /* Neutros lavanda para fondos suaves, hover y separadores. */
+  --lavanda: #c2c5fa;
+  --lavanda-200: #e3ddf8;
+  --lavanda-100: #eeeafc;
+  --lavanda-50: #f6f4fe;
+  --blanco-suave: #faf8ff;
+  --papel: #fff;
+
+  /* Morado oscuro y su escala: texto, superficies oscuras y bordes. */
+  --tinta: #3e2b6d;
+  --tinta-80: #5d4f8c;
+  --tinta-60: #7a6ea9;
+  --tinta-40: #b1a9d4;
+  --tinta-20: #dcd6f2;
+  --tinta-10: #eeebf8;
+
+  /* Estados: los tonos de la paleta van de fondo; la letra, en su versión oscura. */
+  --exito: #11694a;
+  --exito-200: #a7f3d0;
+  --exito-50: #e3fbf0;
+  --aviso: #8a5a00;
+  --aviso-200: #fcd34d;
+  --aviso-50: #fef5d3;
+  --info: #a3266b;
+  --info-200: #fdb7d9;
+  --info-50: #ffeef6;
+  --peligro: #c53030;
+  --peligro-200: #f87171;
+  --peligro-50: #feeaea;
+
+  --gradiente: linear-gradient(115deg, #86e1ff 0%, #c2c5fa 50%, #ffd3ef 100%);
+  --gradiente-secundario: linear-gradient(115deg, #8c61fc 0%, #da9fef 55%, #fdb7d9 100%);
+  /* Sección «Todo a $X»: violetas que aguantan letra blanca (4.6:1 o más) en todo el degradado. */
+  --gradiente-promo: linear-gradient(125deg, #5b30d6 0%, #7347ea 45%, #9b4fe0 100%);
+
+  --fondo: var(--crema);
+  --superficie: var(--papel);
+  --texto: var(--tinta);
+  --texto-suave: var(--tinta-80);
+  /* 5.4:1 sobre crema (el morado medio de la paleta se queda en 4.4:1). */
+  --texto-tenue: #6b5f9a;
+  --borde: var(--tinta-20);
+
+  --radio-xl: 32px;
+  --radio-lg: 24px;
+  --radio: 16px;
+  --radio-sm: 10px;
+  --pildora: 999px;
+
+  --sombra: 0 1px 2px rgb(62 43 109 / 6%), 0 8px 24px -12px rgb(62 43 109 / 18%);
+  --sombra-alta: 0 2px 6px rgb(62 43 109 / 8%), 0 24px 48px -16px rgb(62 43 109 / 30%);
+
+  --fuente-display: 'Fredoka', 'Trebuchet MS', system-ui, sans-serif;
+  --fuente: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font: 400 16px/1.55 var(--fuente);
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: var(--violeta-fuerte);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--tinta);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--fuente-display);
+  font-weight: 600;
+  line-height: 1.1;
+  margin: 0 0 0.4em;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: clamp(2rem, 4.5vw, 3.4rem);
+  font-weight: 700;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+}
+
+h3 {
+  font-size: 1.2rem;
+}
+
+p {
+  margin: 0 0 1em;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--violeta-300);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--cielo-200);
+}
+
+/* ---------- Texto de la marca ---------- */
+
+/* «PALETA DE COLORES»: mayúsculas muy espaciadas. */
+.etiqueta {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--tinta);
+}
+
+/* La rayita cielo bajo los títulos. */
+.raya::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 4px;
+  margin-top: 0.55em;
+  border-radius: 4px;
+  background: var(--cielo);
+}
+
+.raya.violeta::after {
+  background: var(--violeta);
+}
+
+.raya.rosa::after {
+  background: var(--rosa-fuerte);
+}
+
+.centro.raya::after,
+.raya.centro::after {
+  margin-inline: auto;
+}
+
+.tenue {
+  color: var(--texto-tenue);
+}
+
+.suave {
+  color: var(--texto-suave);
+}
+
+.cielo {
+  color: var(--cielo-texto);
+}
+
+.violeta {
+  color: var(--violeta-fuerte);
+}
+
+.rosa {
+  color: var(--rosa-texto);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.centro {
+  text-align: center;
+}
+
+/* ---------- Disposición ---------- */
+
+.contenedor {
+  width: min(1200px, 100% - 32px);
+  margin-inline: auto;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fila.envuelve {
+  flex-wrap: wrap;
+}
+
+.entre {
+  justify-content: space-between;
+}
+
+.columna {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.crece {
+  flex: 1;
+  min-width: 0;
+}
+
+.oculto {
+  display: none !important;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- Botones ---------- */
+
+.boton {
+  /* Cielo con letra morado oscuro (8:1). Blanco sobre cielo apenas
+     llega a 1.5:1. */
+  --b-fondo: var(--cielo);
+  --b-texto: var(--tinta);
+  --b-hover: var(--cielo-fuerte);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--pildora);
+  background: var(--b-fondo);
+  color: var(--b-texto);
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+}
+
+.boton:hover {
+  background: var(--b-hover);
+  color: var(--b-texto);
+}
+
+.boton:active {
+  transform: translateY(1px);
+}
+
+.boton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.boton.violeta {
+  --b-fondo: var(--violeta-fuerte);
+  --b-texto: #fff;
+  --b-hover: #6a3fe0;
+}
+
+.boton.tinta {
+  --b-fondo: var(--tinta);
+  --b-texto: var(--crema);
+  --b-hover: #2e1f55;
+}
+
+/* Botón de énfasis con el gradiente secundario. */
+.boton.degradado {
+  --b-texto: #fff;
+  background: var(--gradiente-secundario);
+  box-shadow: 0 8px 20px -10px rgb(140 97 252 / 70%);
+  text-shadow: 0 1px 2px rgb(62 43 109 / 35%);
+}
+
+.boton.degradado:hover {
+  background: var(--gradiente-secundario);
+  filter: brightness(1.05);
+}
+
+.boton.suave {
+  --b-fondo: var(--lavanda-100);
+  --b-texto: var(--tinta);
+  --b-hover: var(--lavanda-200);
+}
+
+.boton.contorno {
+  --b-fondo: transparent;
+  --b-texto: var(--tinta);
+  --b-hover: var(--lavanda-100);
+  box-shadow: inset 0 0 0 2px var(--tinta-20);
+}
+
+.boton.fantasma {
+  --b-fondo: transparent;
+  --b-texto: var(--tinta-80);
+  --b-hover: var(--lavanda-100);
+  padding: 0 14px;
+}
+
+.boton.peligro {
+  --b-fondo: var(--peligro);
+  --b-texto: #fff;
+  --b-hover: #a82828;
+}
+
+.boton.grande {
+  min-height: 56px;
+  padding: 0 30px;
+  font-size: 1.05rem;
+}
+
+.boton.chico {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 0.85rem;
+}
+
+.boton.icono {
+  width: 44px;
+  padding: 0;
+}
+
+.boton.icono.chico {
+  width: 34px;
+}
+
+.boton.ancho {
+  width: 100%;
+}
+
+/* ---------- Formularios ---------- */
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campo > span:first-child,
+.campo > label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--texto-suave);
+}
+
+.entrada {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+  background: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+textarea.entrada {
+  min-height: 92px;
+  resize: vertical;
+}
+
+select.entrada {
+  appearance: none;
+  padding-right: 40px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%233E2B6D' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center;
+}
+
+.entrada:focus {
+  outline: none;
+  border-color: var(--violeta-300);
+  box-shadow: 0 0 0 4px var(--violeta-100);
+}
+
+.entrada.pildora {
+  border-radius: var(--pildora);
+}
+
+.campo.error .entrada {
+  border-color: var(--peligro);
+}
+
+.campo .mensaje-error {
+  font-size: 0.82rem;
+  color: var(--peligro);
+  font-weight: 600;
+}
+
+.ayuda {
+  font-size: 0.82rem;
+  color: var(--texto-tenue);
+}
+
+.casilla {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.casilla input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--violeta);
+}
+
+.rejilla-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.rejilla-form .completo {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .rejilla-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Opciones grandes tipo tarjeta (entrega, forma de pago). */
+.opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.opcion {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.opcion input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.opcion strong {
+  font-size: 0.98rem;
+}
+
+.opcion small {
+  color: var(--texto-tenue);
+}
+
+.opcion:has(input:checked) {
+  border-color: var(--cielo-300);
+  background: var(--cielo-50);
+}
+
+.opcion:has(input:focus-visible) {
+  box-shadow: 0 0 0 4px var(--violeta-100);
+}
+
+/* ---------- Superficies ---------- */
+
+.tarjeta {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-lg);
+  box-shadow: var(--sombra);
+}
+
+.tarjeta.relleno {
+  padding: 24px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 18px;
+  border: 2px solid var(--borde);
+  border-radius: var(--pildora);
+  background: #fff;
+  color: var(--tinta);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+
+.chip:hover {
+  border-color: var(--tinta-40);
+  color: var(--tinta);
+}
+
+.chip.activo {
+  background: var(--tinta);
+  border-color: var(--tinta);
+  color: var(--crema);
+}
+
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--pildora);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+  background: var(--tinta-10);
+  color: var(--tinta-80);
+  white-space: nowrap;
+}
+
+.insignia.cielo {
+  background: var(--cielo-100);
+  color: var(--cielo-texto);
+}
+
+.insignia.violeta {
+  background: var(--violeta-100);
+  color: var(--violeta-fuerte);
+}
+
+.insignia.rosa {
+  background: var(--rosa);
+  color: var(--rosa-texto);
+}
+
+.insignia.info {
+  background: var(--info-50);
+  color: var(--info);
+}
+
+.insignia.exito {
+  background: var(--exito-50);
+  color: var(--exito);
+}
+
+.insignia.aviso {
+  background: var(--aviso-50);
+  color: var(--aviso);
+}
+
+.insignia.peligro {
+  background: var(--peligro-50);
+  color: var(--peligro);
+}
+
+.insignia.tinta {
+  background: var(--tinta);
+  color: var(--crema);
+}
+
+/* Estados de pedido. */
+.estado-pendiente {
+  background: var(--aviso-50);
+  color: var(--aviso);
+}
+
+.estado-confirmado {
+  background: var(--violeta-100);
+  color: var(--violeta-fuerte);
+}
+
+.estado-enviado {
+  background: var(--cielo-100);
+  color: var(--cielo-texto);
+}
+
+.estado-entregado,
+.estado-completado {
+  background: var(--exito-50);
+  color: var(--exito);
+}
+
+.estado-cancelado {
+  background: var(--tinta-10);
+  color: var(--tinta-60);
+  text-decoration: line-through;
+}
+
+/* ---------- Tablas ---------- */
+
+.tabla-envoltura {
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.tabla th {
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--texto-tenue);
+  border-bottom: 2px solid var(--borde);
+  white-space: nowrap;
+}
+
+.tabla td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--lavanda-100);
+  vertical-align: middle;
+}
+
+.tabla tbody tr {
+  transition: background 0.1s;
+}
+
+.tabla tbody tr.clic {
+  cursor: pointer;
+}
+
+.tabla tbody tr.clic:hover {
+  background: var(--lavanda-50);
+}
+
+.tabla .der {
+  text-align: right;
+}
+
+/* ---------- Diálogos y paneles ---------- */
+
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(62 43 109 / 45%);
+  backdrop-filter: blur(2px);
+  animation: aparecer 0.15s ease-out;
+}
+
+.dialogo {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 28px;
+  border-radius: var(--radio-xl);
+  background: var(--papel);
+  box-shadow: var(--sombra-alta);
+  animation: subir 0.2s ease-out;
+}
+
+.dialogo.ancho {
+  width: min(820px, 100%);
+}
+
+.dialogo .cerrar {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+.panel-lateral {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 100%);
+  background: var(--papel);
+  box-shadow: var(--sombra-alta);
+  animation: deslizar 0.22s ease-out;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+@keyframes deslizar {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+/* ---------- Manchas orgánicas de las esquinas ---------- */
+
+.mancha {
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ---------- Otros ---------- */
+
+.vacio {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--texto-tenue);
+}
+
+.cargando {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--cielo-200);
+  border-top-color: var(--violeta);
+  border-radius: 50%;
+  animation: girar 0.7s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.separador {
+  height: 1px;
+  margin: 16px 0;
+  background: var(--borde);
+  border: 0;
+}
+
+.paso-cantidad {
+  display: inline-flex;
+  align-items: center;
+  border: 2px solid var(--borde);
+  border-radius: var(--pildora);
+  background: #fff;
+}
+
+.paso-cantidad button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.2rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--tinta);
+}
+
+.paso-cantidad button:hover:not(:disabled) {
+  background: var(--lavanda-100);
+}
+
+.paso-cantidad button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.paso-cantidad span {
+  min-width: 30px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Impresión ---------- */
+
+/* Sólo se imprime lo marcado como .imprimible (el ticket, el corte). */
+@media print {
+  @page {
+    margin: 8mm;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .imprimible,
+  .imprimible * {
+    visibility: visible;
+  }
+
+  .imprimible {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-height: none;
+    overflow: visible;
+    box-shadow: none;
+    animation: none;
+  }
+
+  .velo {
+    position: static;
+    background: none;
+    backdrop-filter: none;
+  }
+}

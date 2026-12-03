@@ -1,0 +1,10 @@
+# Cupos de intentos fallidos de login y de pedidos de la tienda en línea.
+# `sliding_window` evita la ráfaga doble que permite `fixed_window`.
+framework:
+    rate_limiter:
+        # Pedidos web: una persona real no hace más de 10 en 10 minutos. Por
+        # encima es un script apartando el inventario.
+        pedido_web:
+            policy: sliding_window
+            limit: 10
+            interval: '10 minutes'

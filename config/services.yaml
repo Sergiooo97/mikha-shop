@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+parameters:
+    # Valores si faltan en el .env del servidor (uno de una versión anterior):
+    # así la app arranca igual en vez de fallar por una variable sin definir.
+    env(TIENDA_FUENTE): 'bd'
+    env(TIENDA_CATALOGO_JSON): '%kernel.project_dir%/datos/catalogo-demo.json'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+
+    # Catálogo real (base de datos) o de demostración (JSON), según TIENDA_FUENTE.
+    App\Catalogo\FuenteCatalogo:
+        factory: ['@App\Catalogo\SelectorFuente', 'fuente']

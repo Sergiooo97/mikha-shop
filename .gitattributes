@@ -1,0 +1,6 @@
+# Todo el proyecto en LF (el hosting es Linux), también al clonar en Windows.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.wasm binary

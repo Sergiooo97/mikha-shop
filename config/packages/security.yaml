@@ -1,0 +1,64 @@
+security:
+    # `auto` elige el mejor algoritmo disponible (bcrypt o argon2id). Los hashes
+    # antiguos se rehacen solos al entrar (ver UsuarioRepository).
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+    providers:
+        usuarios:
+            # Sin `property`: busca con UsuarioRepository::loadUserByIdentifier,
+            # que ignora mayúsculas y espacios en el correo.
+            entity:
+                class: App\Entity\Usuario
+
+    firewalls:
+        dev:
+            pattern: ^/(_profiler|_wdt)/
+            security: false
+        main:
+            lazy: true
+            provider: usuarios
+            user_checker: App\Security\UsuarioChecker
+
+            # El punto de venta y el panel (Vue) entran con JSON; la sesión
+            # queda en una cookie httponly del mismo dominio.
+            json_login:
+                check_path: api_sesion_entrar
+                username_path: email
+                password_path: password
+                failure_handler: App\Security\LoginFallido
+
+            # 5 intentos fallidos por correo e IP cada 15 minutos.
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
+
+            logout:
+                path: api_sesion_salir
+
+            # Sin sesión, la API responde 401 en JSON en vez de redirigir.
+            entry_point: App\Security\SinSesion
+
+    role_hierarchy:
+        ROLE_ADMIN: [ROLE_CAJERO]
+        ROLE_CAJERO: [ROLE_USER]
+
+    # Sólo se aplica la PRIMERA regla que coincide.
+    access_control:
+        # Entrar, salir y saber si hay sesión.
+        - { path: ^/api/sesion, roles: PUBLIC_ACCESS }
+        # Catálogo, pedidos de los clientes y fotos de productos.
+        - { path: ^/api/(tienda|imagenes)/, roles: PUBLIC_ACCESS }
+        - { path: ^/api/pos/, roles: ROLE_CAJERO }
+        - { path: ^/api/admin/, roles: ROLE_ADMIN }
+        # Cualquier otra ruta de la API, cerrada.
+        - { path: ^/api, roles: ROLE_NO_ACCESS }
+
+when@test:
+    security:
+        password_hashers:
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10

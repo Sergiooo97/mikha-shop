@@ -1,0 +1,38 @@
+###> symfony/framework-bundle ###
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+/public/bundles/
+/var/
+/vendor/
+###< symfony/framework-bundle ###
+
+# Configuración del hosting con contraseñas reales.
+/.env.prod.local
+
+# Fotos de productos que sube el panel.
+/almacen/
+
+# Frontend: dependencias y compilados. `npm run build` escribe la app en
+# public/ junto a index.php; esos archivos se regeneran en cada build.
+/front_end/node_modules/
+/front_end/dist/
+/public/index.html
+/public/assets/
+/public/brand/
+/public/favicon.png
+/public/sw.js
+/public/registerSW.js
+/public/workbox-*.js
+/public/manifest.webmanifest
+/front_end/dev-dist/
+.vite/
+.DS_Store
+
+# Versión de PHP de tu equipo para el CLI de Symfony (el hosting usa 8.2).
+/.php-version
+
+# Paquetes armados para subir al hosting y cachés de Python.
+/public.zip
+__pycache__/
